@@ -558,6 +558,7 @@ $("#scRun").addEventListener("click", async () => {
   form.append("web", true); form.append("use_library", true); form.append("add_to_library", false);
   form.append("paraphrase", true); form.append("images", false); form.append("ocr", false);
   try {
+    if (STATUS.hosted) $("#scBody .msg").textContent = "Scanning… this can take up to a minute";
     let job = await post("/api/check", form);
     while (job.status === "queued" || job.status === "running") {
       $("#scBody .msg").textContent = job.message + "…";

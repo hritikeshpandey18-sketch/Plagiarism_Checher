@@ -98,6 +98,25 @@ The other tabs:
 The server only listens on this computer. Uploaded files are deleted after each check. The
 library and reports are kept in `~/.plagcheck` (change it with `--data DIR`).
 
+## Deploy to Vercel
+
+The repository is ready for Vercel (`vercel.json`, `api/index.py`, `requirements.txt`):
+
+1. On [vercel.com/new](https://vercel.com/new), import this GitHub repository. Keep the
+   default settings and click **Deploy**.
+2. Optional, under *Settings → Environment Variables*: `BRAVE_API_KEY` (or `GOOGLE_API_KEY` and
+   `GOOGLE_CSE_ID`) for whole-web search, `PLAGCHECK_CONTACT` (an email) for Wikipedia, and
+   `OPENALEX_API_KEY`. Redeploy after adding them.
+
+How the hosted version differs from running it on your computer:
+
+- Each scan runs inside one request, with shorter search budgets (about a minute in all).
+  `vercel.json` allows 300 seconds, which needs Vercel's Fluid compute (on by default for
+  new projects). On an older Hobby project limited to 60 seconds, lower `maxDuration` to 60.
+- Storage is temporary: the library, saved reports and the Settings page do not persist
+  between requests. Configure search with environment variables instead.
+- Anyone with the URL can use it, and their scans spend your search-API quota.
+
 ## Command line
 
 ```bash

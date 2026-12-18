@@ -1,0 +1,9 @@
+.venv
+tests
+samples
+reports
+scripts
+node_modules
+*.egg-info
+__pycache__
+.pytest_cache

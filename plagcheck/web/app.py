@@ -10,6 +10,7 @@ written to a temporary folder for the check and deleted afterwards; only the lib
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import threading
@@ -170,7 +171,10 @@ class State:
             finally:
                 job.finished = time.time()
 
-        self.pool.submit(runner)
+        if websearch.SERVERLESS:
+            runner()  # a serverless function stops when it replies: finish the job first
+        else:
+            self.pool.submit(runner)
         return job
 
     # -------------------------------------------------------------- reports
@@ -308,7 +312,13 @@ def _text_matches(r) -> dict:
 
 
 def create_app(data_dir: str | Path | None = None) -> FastAPI:
-    data = Path(data_dir).expanduser() if data_dir else Path.home() / ".plagcheck"
+    data_dir = data_dir or os.environ.get("PLAGCHECK_HOME")
+    if data_dir:
+        data = Path(data_dir).expanduser()
+    elif websearch.SERVERLESS:
+        data = Path("/tmp/plagcheck")  # the only writable place; it does not persist
+    else:
+        data = Path.home() / ".plagcheck"
     state = State(data)
     app = FastAPI(title="plagcheck", version=__version__, docs_url="/api/docs", redoc_url=None)
     app.state.plag = state
@@ -323,6 +333,7 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
         keys = state.keys()
         return {"version": __version__, "ocr": ocr.available(), "data_dir": str(state.data),
                 "web": {"providers": keys.providers(), "whole_web": keys.whole_web},
+                "hosted": websearch.SERVERLESS,
                 "library": {"documents": len(state.library),
                             "images": state.library.image_count()},
                 "formats": {"documents": sorted(DOC_EXTS), "text": sorted(TEXT_EXTS),

@@ -43,11 +43,13 @@ logging.getLogger("pypdf").setLevel(logging.ERROR)  # downloaded PDFs are often 
 
 USER_AGENT = "plagcheck/2.0 (local plagiarism checker; python-httpx)"
 TIMEOUT = 12.0
-DOWNLOAD_SECONDS = 15.0  # per page
-DOWNLOAD_BUDGET = 45.0  # for all pages together
+# On serverless hosts (Vercel) the whole scan must fit in one request: tighter budgets.
+SERVERLESS = bool(os.environ.get("VERCEL") or os.environ.get("PLAGCHECK_SERVERLESS"))
+DOWNLOAD_SECONDS = 10.0 if SERVERLESS else 15.0  # per page
+DOWNLOAD_BUDGET = 25.0 if SERVERLESS else 45.0  # for all pages together
 MAX_PAGE_BYTES = 8 * 1024 * 1024
 MAX_PAGE_WORDS = 30_000  # a whole book adds little but time
-TOTAL_BUDGET = 100.0  # seconds; the second search round is skipped after this
+TOTAL_BUDGET = 60.0 if SERVERLESS else 100.0  # seconds; the second search round is skipped after this
 CACHE_DAYS = 7
 Progress = Callable[[str], None]
 
