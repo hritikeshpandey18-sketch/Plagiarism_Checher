@@ -1,0 +1,3 @@
+Assignment 3. In no more than 200 words, explain why the water cycle matters for agriculture and describe one way farmers can use water more efficiently.
+
+Agriculture uses about seventy percent of the fresh water people take from rivers and aquifers, and all of that water is part of the water cycle. Scheduling irrigation with soil moisture sensors means farmers only water when the ground is actually dry, instead of on a fixed timetable, which can cut water use substantially.

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>plagcheck</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f5eff'/><path d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">✓</span> plagcheck <span class="ver" id="ver"></span></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="scan" role="tab">Plagiarism checker</button>
+    <button class="tab" data-tab="check" role="tab">Files &amp; images</button>
+    <button class="tab" data-tab="compare" role="tab">Compare two</button>
+    <button class="tab" data-tab="cross" role="tab">Batch</button>
+    <button class="tab" data-tab="library" role="tab">Library <span class="pill" id="libCount">0</span></button>
+    <button class="tab" data-tab="history" role="tab">Reports</button>
+    <button class="tab" data-tab="accuracy" role="tab">Accuracy</button>
+    <button class="tab" data-tab="settings" role="tab">Settings</button>
+  </nav>
+  <div class="local" title="Files are processed on this computer. Only when internet search is on are short excerpts sent to search services.">● Runs on this computer</div>
+</header>
+
+<main>
+<!-- ============================================================ CHECK -->
+<section id="tab-scan" class="view on">
+  <div class="hero">
+    <h1>Plagiarism Checker</h1>
+    <p>Paste or upload your text and scan. The checker searches for sources itself, highlights every copied
+      or reworded sentence, shows where it came from, and checks your writing too.</p>
+  </div>
+  <div class="scan">
+    <div class="pane editor-pane">
+      <div class="pane-h">
+        <span class="doc-name" id="scName">Untitled text</span>
+        <div class="pane-actions">
+          <label class="btn ghost sm" title="Word, PDF, PowerPoint, text, web page…">⇪ Upload file<input type="file" id="scFile" hidden></label>
+          <button class="btn ghost sm" id="scClear">Clear</button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <textarea id="scText" spellcheck="false" placeholder="Type, paste, or upload your text."></textarea>
+        <div id="scView" class="sc-view" hidden></div>
+      </div>
+      <div class="pane-f">
+        <span class="hint" id="scCount">0 words</span>
+        <button class="btn ghost sm" id="scEdit" hidden>✎ Edit text</button>
+        <button class="btn primary" id="scRun">Scan for plagiarism</button>
+      </div>
+    </div>
+    <div class="pane results-pane" id="scResults">
+      <div class="pane-h"><span class="res-title">Plagiarism checker results</span></div>
+      <div class="res-body" id="scBody">
+        <p class="res-empty">Add your text and click <b>Scan for plagiarism</b> to see your results.</p>
+        <ul class="checks" id="scChecks"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="scope" id="scScope"></div>
+</section>
+
+<section id="tab-check" class="view">
+  <div class="intro">
+    <h1>Check anything for plagiarism</h1>
+    <p>Documents, PDFs, slides, spreadsheets, source code and images. Copied text, reworded
+      passages, renamed-variable code and edited pictures (resized, recoloured, flipped, rotated,
+      cropped or pasted into another image) are all detected.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-h"><h2>1. What to check</h2>
+        <div class="seg" id="qMode"><button class="on" data-v="file">File</button><button data-v="text">Paste text</button></div>
+      </div>
+      <div id="qFileBox">
+        <label class="drop" id="qDrop">
+          <input type="file" id="qFile" hidden>
+          <div class="drop-icon">⇪</div>
+          <div><b>Drop a file here</b> or click to choose</div>
+          <div class="hint" id="qHint">PDF, Word, PowerPoint, Excel, text, code or an image</div>
+        </label>
+        <div class="chosen" id="qChosen"></div>
+      </div>
+      <div id="qTextBox" hidden>
+        <textarea id="qText" placeholder="Paste the text or code to check…"></textarea>
+        <div class="row">
+          <label>This is <select id="qTextKind"><option value="text">prose</option><option value="code">source code</option></select></label>
+          <span class="hint" id="qCount"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>2. Compare it with</h2></div>
+      <label class="check web"><input type="checkbox" id="useWeb" checked> <b>Search the internet</b></label>
+      <div class="hint web-hint" id="webHint"></div>
+      <div class="lbl">…and/or your own sources (optional)</div>
+      <label class="drop small" id="sDrop">
+        <input type="file" id="sFiles" multiple hidden>
+        <div><b>Drop source files</b> or click to choose</div>
+        <div class="hint">Papers, websites saved as HTML, past submissions, image folders…</div>
+      </label>
+      <div class="row gap">
+        <label class="btn ghost sm">Add a folder<input type="file" id="sFolder" webkitdirectory multiple hidden></label>
+        <button class="btn ghost sm" id="sClear" hidden>Clear</button>
+        <span class="hint" id="sCount"></span>
+      </div>
+      <ul class="files" id="sList"></ul>
+      <label class="check"><input type="checkbox" id="useLib" checked> Also search my library <span class="hint" id="libHint"></span></label>
+    </div>
+  </div>
+
+  <details class="card opts">
+    <summary>Options</summary>
+    <div class="opt-grid">
+      <label>Shortest passage to report
+        <span class="inline"><input type="number" id="optMin" value="8" min="3" max="200"> words</span>
+        <span class="hint">Lower finds more, including common phrases. Code uses 4× this, in tokens.</span></label>
+      <label class="check"><input type="checkbox" id="optPara" checked> Detect reworded text and renamed code identifiers</label>
+      <label class="check"><input type="checkbox" id="optQuotes"> Count text in quotation marks</label>
+      <label class="check"><input type="checkbox" id="optRefs"> Count the references / bibliography</label>
+      <label class="check"><input type="checkbox" id="optImages" checked> Compare images (including images inside documents)</label>
+      <label class="check"><input type="checkbox" id="optOcr" checked> Read text inside images and scanned PDFs (OCR) <span class="hint" id="ocrHint"></span></label>
+      <label class="check"><input type="checkbox" id="optAdd" checked> Add the checked file to my library afterwards (so later copies of it are caught)</label>
+      <div><div class="lbl">Ignore this material (assignment question, starter code…)</div>
+        <label class="btn ghost sm">Choose files<input type="file" id="tFiles" multiple hidden></label>
+        <span class="hint" id="tCount"></span></div>
+    </div>
+  </details>
+
+  <div class="actions"><button class="btn primary" id="runCheck">Check for plagiarism</button></div>
+  <div id="checkOut"></div>
+</section>
+
+<!-- ============================================================ COMPARE -->
+<section id="tab-compare" class="view">
+  <div class="intro"><h1>Compare two files</h1>
+    <p>Any two documents, code files or images, even of different types (an essay and a PDF of a
+      paper, a photo and a slide deck containing it).</p></div>
+  <div class="grid2">
+    <div class="card"><h2>File A</h2>
+      <label class="drop"><input type="file" id="aFile" hidden><div class="drop-icon">A</div>
+        <div><b>Drop a file</b> or click</div></label><div class="chosen" id="aChosen"></div></div>
+    <div class="card"><h2>File B</h2>
+      <label class="drop"><input type="file" id="bFile" hidden><div class="drop-icon">B</div>
+        <div><b>Drop a file</b> or click</div></label><div class="chosen" id="bChosen"></div></div>
+  </div>
+  <div class="actions"><button class="btn primary" id="runCompare">Compare</button></div>
+  <div id="compareOut"></div>
+</section>
+
+<!-- ============================================================ CROSS -->
+<section id="tab-cross" class="view">
+  <div class="intro"><h1>Batch: find copying between submissions</h1>
+    <p>Every file is compared with every other. Text that most files share (such as the
+      assignment question) is ignored automatically. Code is compared with code, images with
+      images.</p></div>
+  <div class="card">
+    <label class="drop" id="xDrop"><input type="file" id="xFiles" multiple hidden>
+      <div class="drop-icon">⇪</div><div><b>Drop the submissions</b> or click to choose</div>
+      <div class="hint">Mix of formats is fine</div></label>
+    <div class="row gap">
+      <label class="btn ghost sm">Add a folder<input type="file" id="xFolder" webkitdirectory multiple hidden></label>
+      <label class="btn ghost sm">Material to ignore…<input type="file" id="xTpl" multiple hidden></label>
+      <button class="btn ghost sm" id="xClear" hidden>Clear</button>
+      <span class="hint" id="xCount"></span>
+    </div>
+    <ul class="files" id="xList"></ul>
+  </div>
+  <div class="actions"><button class="btn primary" id="runCross">Cross-check all</button></div>
+  <div id="crossOut"></div>
+</section>
+
+<!-- ============================================================ LIBRARY -->
+<section id="tab-library" class="view">
+  <div class="intro"><h1>Library</h1>
+    <p>Your private, growing collection of past submissions, papers, code and images. Every check
+      can search it automatically. Stored in <code id="dataDir"></code>.</p></div>
+  <div class="card">
+    <label class="drop small" id="lDrop"><input type="file" id="lFiles" multiple hidden>
+      <div><b>Drop files to add</b> or click to choose</div></label>
+    <div class="row gap">
+      <label class="btn ghost sm">Add a folder<input type="file" id="lFolder" webkitdirectory multiple hidden></label>
+      <label class="check"><input type="checkbox" id="lOcr"> OCR images and scans</label>
+      <span class="hint" id="lMsg"></span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2 id="libTitle">Documents</h2><input type="search" id="libFilter" placeholder="Filter…"></div>
+    <table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Type</th><th>Size</th><th>Images</th><th>Added</th><th></th></tr></thead>
+      <tbody id="libRows"></tbody></table>
+  </div>
+</section>
+
+<!-- ============================================================ SETTINGS -->
+<section id="tab-settings" class="view">
+  <div class="intro"><h1>Settings</h1>
+    <p>Internet search works out of the box for <b>academic papers</b> (OpenAlex, about 250 million
+      papers, free). To search the <b>whole web</b> (Wikipedia, websites, essay sites, blogs, GitHub…)
+      add a free key from one of these search services. Keys are stored only on this computer, in
+      the data folder.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Brave Search API <span class="hint">(recommended: free plan, about 2,000 searches a month)</span></h2>
+      <ol class="steps"><li>Open <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a> and sign up for the free plan.</li>
+        <li>Create an API key and paste it here.</li></ol>
+      <label class="field">API key<input type="password" id="kBrave" autocomplete="off" placeholder="BSA…"></label>
+    </div>
+    <div class="card">
+      <h2>Google Programmable Search <span class="hint">(100 searches a day free)</span></h2>
+      <ol class="steps"><li>Create a search engine that searches the entire web at
+        <a href="https://programmablesearchengine.google.com/" target="_blank" rel="noopener">programmablesearchengine.google.com</a> and copy its <i>Search engine ID</i>.</li>
+        <li>Get an API key at <a href="https://developers.google.com/custom-search/v1/overview" target="_blank" rel="noopener">developers.google.com/custom-search</a>.</li></ol>
+      <label class="field">API key<input type="password" id="kGoogle" autocomplete="off"></label>
+      <label class="field">Search engine ID<input type="text" id="kCx" autocomplete="off"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Wikipedia <span class="hint">(free, no key: needs a contact email)</span></h2>
+    <p class="hint" style="margin-top:0">Wikipedia is one of the most copied sources. Wikimedia asks automated tools
+      to identify themselves with a contact address, so plagcheck searches it only once you enter one. The email is
+      stored on this computer and sent only to Wikipedia, in the request header.</p>
+    <label class="field">Contact email<input type="email" id="kContact" autocomplete="email" placeholder="you@example.com"></label>
+  </div>
+  <div class="card">
+    <h2>OpenAlex API key <span class="hint">(optional, free: academic paper search)</span></h2>
+    <p class="hint" style="margin-top:0">Academic search works without a key, but then it shares one small daily budget with
+      everyone on your network. A free key at <a href="https://openalex.org/settings/api" target="_blank" rel="noopener">openalex.org</a>
+      gives you your own.</p>
+    <label class="field">API key<input type="password" id="kOpenalex" autocomplete="off"></label>
+  </div>
+  <div class="actions" style="justify-content:flex-start;gap:12px;align-items:center">
+    <button class="btn primary" id="saveKeys">Save</button><span class="hint" id="keysMsg"></span></div>
+  <div class="card"><div class="card-h"><h2>Learned: text marked “not plagiarism”</h2><span class="hint" id="ignCount"></span></div>
+    <p class="hint" style="margin-top:0">Click <b>Not plagiarism</b> on a match in any report and that text is ignored in every later check.</p>
+    <table class="tbl"><tbody id="ignRows"></tbody></table></div>
+  <div class="card"><h2>What internet search sends</h2>
+    <p class="hint" style="margin:0">About 12 short phrases (8–14 words each) taken from the document are sent to the search
+      services above, and the pages they return are downloaded and compared on this computer. The
+      document itself is never uploaded. Pictures are not searched online (no free reverse-image
+      search exists); compare them with your own files or library instead.</p></div>
+</section>
+
+<!-- ============================================================ ACCURACY -->
+<section id="tab-accuracy" class="view">
+  <div class="intro"><h1>How accurate is it?</h1>
+    <p>Measured, not claimed: plagcheck is run on a public corpus where the truth is known, the
+    <b>Clough &amp; Stevenson corpus of plagiarised short answers</b> (95 answers, each labelled copy-paste,
+    light edit, heavy rewrite or written independently). A second suite disguises copies with
+    the usual tricks. Run it yourself here, or with <code>plagcheck benchmark</code>; every score is listed below.</p></div>
+  <div class="card"><div class="card-h"><h2 id="benchTitle">No measurement yet</h2>
+    <button class="btn primary" id="benchRun">Run the benchmark</button></div>
+    <p class="hint" id="benchHint">Takes about 10 seconds. The corpus (115 KB) is downloaded once, checked against a pinned hash, and kept in your data folder.</p>
+    <div id="benchOut"></div></div>
+</section>
+
+<!-- ============================================================ HISTORY -->
+<section id="tab-history" class="view">
+  <div class="intro"><h1>Saved reports</h1></div>
+  <div class="card">
+    <table class="tbl"><thead><tr><th>When</th><th>Type</th><th>What</th><th>Score</th><th></th></tr></thead>
+      <tbody id="histRows"></tbody></table>
+  </div>
+</section>
+</main>
+
+<footer>plagcheck runs entirely on this computer. A similarity score is not a verdict: read the matches before drawing conclusions.</footer>
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

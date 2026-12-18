@@ -1,0 +1,40 @@
+[project]
+name = "plagcheck"
+version = "2.0.0"
+description = "Local, private plagiarism detection for documents, source code and images, with a web app."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "pypdf>=4.0",
+    "pillow>=10.0",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.8",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "pyspellchecker>=0.8",
+]
+
+[project.optional-dependencies]
+ocr = ["rapidocr-onnxruntime>=1.3"]
+dev = ["pytest>=8", "httpx>=0.27"]
+all = ["rapidocr-onnxruntime>=1.3", "pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+plagcheck = "plagcheck.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["plagcheck*"]
+
+[tool.setuptools.package-data]
+"plagcheck.web" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

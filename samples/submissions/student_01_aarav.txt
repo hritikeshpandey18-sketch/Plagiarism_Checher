@@ -1,0 +1,3 @@
+Assignment 3. In no more than 200 words, explain why the water cycle matters for agriculture and describe one way farmers can use water more efficiently.
+
+Farming depends on rain arriving at the right time. Evaporation from oceans forms clouds that later fall as rain on fields, refilling rivers and the ground water that wells draw on. When the cycle is disturbed by drought, harvests fail. One efficient method is drip irrigation, which delivers small amounts of water straight to the roots through pipes with tiny holes, so far less is lost to evaporation and runoff than with flooding a field.

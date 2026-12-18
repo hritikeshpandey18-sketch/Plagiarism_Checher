@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.bat text eol=crlf

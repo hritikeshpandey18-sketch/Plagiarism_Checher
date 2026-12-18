@@ -1,0 +1,10 @@
+{
+  "name": "plagcheck",
+  "private": true,
+  "description": "Shortcuts so `npm run dev` / `npm start` launch the Python app (it needs no Node packages).",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "start": "node scripts/serve.js",
+    "test": "node scripts/serve.js --pytest"
+  }
+}
