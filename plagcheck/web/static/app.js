@@ -374,7 +374,8 @@ async function loadSettings() {
   const k = await (await fetch("/api/settings")).json();
   $("#kBrave").value = k.brave; $("#kGoogle").value = k.google_key; $("#kCx").value = k.google_cx;
   $("#kOpenalex").value = k.openalex_key; $("#kContact").value = k.contact || "";
-  $("#keysMsg").textContent = "Searching: " + k.providers.join(", ");
+  $("#kTavily").value = k.tavily || ""; $("#kSerp").value = k.serpapi || "";
+  $("#keysMsg").textContent = "Scans search: " + k.coverage.join(", ") + (k.coverage.includes("the whole web") ? "" : " (not websites)");
   const ign = await (await fetch("/api/ignore")).json();
   $("#ignCount").textContent = `${ign.length} item(s)`;
   $("#ignRows").innerHTML = ign.length ? ign.map(it => `<tr><td class="name" style="white-space:normal;max-width:none">${esc(it.text.length > 300 ? it.text.slice(0, 300) + "…" : it.text)}</td>
@@ -387,6 +388,7 @@ $("#saveKeys").addEventListener("click", async () => {
   const form = new FormData();
   form.append("brave", $("#kBrave").value); form.append("google_key", $("#kGoogle").value); form.append("google_cx", $("#kCx").value);
   form.append("openalex_key", $("#kOpenalex").value); form.append("contact", $("#kContact").value);
+  form.append("tavily", $("#kTavily").value); form.append("serpapi", $("#kSerp").value);
   try { await post("/api/settings", form); await loadSettings(); await refreshStatus(); toast("Saved"); }
   catch (e) { toast(e.message); }
 });
@@ -511,7 +513,15 @@ const VERDICT = {none: ["No plagiarism found", "Nothing in your text matched the
 
 function scRender() {
   const r = SCAN.result;
-  const [title, sub] = VERDICT[r.level] || VERDICT.none;
+  let [title, sub] = VERDICT[r.level] || VERDICT.none;
+  const where = (r.coverage || []).join(", ").replace(/, ([^,]*)$/, " and $1");
+  if (!r.whole_web && r.level === "none") {
+    title = "No matches found";
+    sub = `Nothing matched in ${where || "the sources searched"}. Websites were not searched, so text copied from a website would not show up here.`;
+  }
+  const banner = r.whole_web ? "" : `<div class="cov-warn"><b>Websites were not searched.</b> This result covers ${esc(where || "only some sources")}.
+    Text copied from blogs, news or study sites is only found with a web search key:
+    <a href="#settings" onclick="showTab('settings');return false">add a free Tavily or SerpApi key</a>.</div>`;
   const kinds = Object.entries(r.by_kind).filter(([, v]) => v > 0);
   const split = kinds.length ? `<div class="split">${kinds.map(([k, v]) => `<i style="width:${v * 100}%;background:${KIND_COLOR[k]}"></i>`).join("")}</div>
     <div class="legend">${kinds.map(([k, v]) => `<span style="--c:${KIND_COLOR[k]}">${KIND_NAME[k]} ${pct(v)}</span>`).join("")}</div>` : "";
@@ -521,12 +531,12 @@ function scRender() {
       <div class="u">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.host || "open source")} ↗</a>` : "your library / files"} · ${s.passages} passage(s)</div></div>
       <span class="pc">${pct(s.share)}</span></li>`).join("")}</ul>` : "";
   const searched = `Searched ${r.web_pages} web page(s) and paper(s)${STATUS.library.documents ? ` and your library of ${STATUS.library.documents} document(s)` : ""}.`;
-  const notes = (r.problems || []).filter(p => !/^only academic|were searched/.test(p));
+  const notes = (r.problems || []).filter(p => !/^websites were not searched/.test(p));
   $("#scBody").innerHTML = `
     <div class="score-box"><div class="gauge" style="--p:${Math.min(100, r.overall * 100).toFixed(1)};--c:${LEVEL_COLOR[r.level]}">
       <div><div><b>${pct(r.overall)}</b><br><span>plagiarism</span></div></div></div>
       <div class="verdict"><b>${title}</b>${sub}<div class="hint" style="margin-top:6px">${pct(1 - r.overall)} unique · ${searched}</div></div></div>
-    ${split}${srcs}
+    ${banner}${split}${srcs}
     <div class="h4">Writing</div><ul class="checks" id="scChecks"></ul>
     ${notes.length ? `<details style="margin-top:12px"><summary class="hint">Notes (${notes.length})</summary><ul class="hint">${notes.slice(0, 10).map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}
     <div class="report-actions" style="margin-top:16px"><a class="btn sm" href="${r.report.url}" target="_blank" rel="noopener">Full report ↗</a>
@@ -584,7 +594,7 @@ function scScope() {
   $("#scScope").innerHTML = "Searches: " + [
     item(p.includes("openalex"), "250M academic papers", "enable"),
     item(p.includes("wikipedia"), "Wikipedia", "add your email to turn on"),
-    item(STATUS.web.whole_web, "the whole web", "add a free search key"),
+    item(STATUS.web.whole_web, "the whole web", "add a free Tavily or SerpApi key"),
     item(true, `your library (${STATUS.library.documents})`, ""),
   ].join(" &nbsp;·&nbsp; ") + `<br>Only short excerpts are sent to search services; your full text stays on this computer.`;
 }

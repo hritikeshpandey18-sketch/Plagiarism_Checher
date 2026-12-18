@@ -196,26 +196,38 @@
 <!-- ============================================================ SETTINGS -->
 <section id="tab-settings" class="view">
   <div class="intro"><h1>Settings</h1>
-    <p>Internet search works out of the box for <b>academic papers</b> (OpenAlex, about 250 million
-      papers, free). To search the <b>whole web</b> (Wikipedia, websites, essay sites, blogs, GitHub…)
-      add a free key from one of these search services. Keys are stored only on this computer, in
-      the data folder.</p></div>
+    <p>Without a key, scans cover only <b>academic papers</b> (OpenAlex, about 250 million) and your library.
+      Text copied from ordinary <b>websites</b> (blogs, news, essay and study sites) is only found with a web
+      search key. Tavily and SerpApi have free plans with no credit card. Keys are stored only in your data folder.</p></div>
   <div class="grid2">
     <div class="card">
-      <h2>Brave Search API <span class="hint">(recommended: free plan, about 2,000 searches a month)</span></h2>
-      <ol class="steps"><li>Open <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a> and sign up for the free plan.</li>
-        <li>Create an API key and paste it here.</li></ol>
-      <label class="field">API key<input type="password" id="kBrave" autocomplete="off" placeholder="BSA…"></label>
+      <h2>Tavily <span class="hint">(recommended · free plan, no card · about 1,000 searches a month ≈ 70 scans)</span></h2>
+      <ol class="steps"><li>Sign up at <a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a>.</li>
+        <li>Copy your API key (it starts with <code>tvly-</code>) and paste it here.</li></ol>
+      <label class="field">API key<input type="password" id="kTavily" autocomplete="off" placeholder="tvly-…"></label>
     </div>
     <div class="card">
-      <h2>Google Programmable Search <span class="hint">(100 searches a day free)</span></h2>
-      <ol class="steps"><li>Create a search engine that searches the entire web at
-        <a href="https://programmablesearchengine.google.com/" target="_blank" rel="noopener">programmablesearchengine.google.com</a> and copy its <i>Search engine ID</i>.</li>
-        <li>Get an API key at <a href="https://developers.google.com/custom-search/v1/overview" target="_blank" rel="noopener">developers.google.com/custom-search</a>.</li></ol>
-      <label class="field">API key<input type="password" id="kGoogle" autocomplete="off"></label>
-      <label class="field">Search engine ID<input type="text" id="kCx" autocomplete="off"></label>
+      <h2>SerpApi <span class="hint">(Google's results · free plan, no card · about 250 searches a month ≈ 15 scans)</span></h2>
+      <ol class="steps"><li>Sign up at <a href="https://serpapi.com/users/sign_up" target="_blank" rel="noopener">serpapi.com</a>.</li>
+        <li>Copy the key from <a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener">Your API key</a> and paste it here.</li></ol>
+      <label class="field">API key<input type="password" id="kSerp" autocomplete="off"></label>
     </div>
   </div>
+  <details class="card opts"><summary>Other search services</summary>
+    <div class="grid2" style="margin-top:12px">
+    <div>
+      <h2>Brave Search API <span class="hint">(credit card required; monthly free credit)</span></h2>
+      <p class="hint">Sign up at <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>, create a key and paste it here.</p>
+      <label class="field">API key<input type="password" id="kBrave" autocomplete="off" placeholder="BSA…"></label>
+    </div>
+    <div>
+      <h2>Google Custom Search <span class="hint">(existing keys only)</span></h2>
+      <p class="hint">Google closed this API to new customers and shuts it down on 1 January 2027. If you already have a key and a
+        whole-web search engine ID, you can still use them until then.</p>
+      <label class="field">API key<input type="password" id="kGoogle" autocomplete="off"></label>
+      <label class="field">Search engine ID<input type="text" id="kCx" autocomplete="off"></label>
+    </div></div>
+  </details>
   <div class="card">
     <h2>Wikipedia <span class="hint">(free, no key: needs a contact email)</span></h2>
     <p class="hint" style="margin-top:0">Wikipedia is one of the most copied sources. Wikimedia asks automated tools

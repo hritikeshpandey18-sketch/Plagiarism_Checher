@@ -94,7 +94,9 @@ class State:
                                     saved.get("google_cx") or env.google_cx, True,
                                     saved.get("openalex_key") or env.openalex_key,
                                     str(self.data / "search-cache"),
-                                    saved.get("contact") or env.contact)
+                                    saved.get("contact") or env.contact,
+                                    saved.get("tavily") or env.tavily,
+                                    saved.get("serpapi") or env.serpapi)
 
     # -------------------------------------------------------------- learning
 
@@ -142,11 +144,13 @@ class State:
         return n
 
     def save_keys(self, brave: str, google_key: str, google_cx: str,
-                  openalex_key: str = "", contact: str = "") -> None:
+                  openalex_key: str = "", contact: str = "", tavily: str = "",
+                  serpapi: str = "") -> None:
         self.settings_file.write_text(json.dumps(
             {"brave": brave.strip(), "google_key": google_key.strip(),
              "google_cx": google_cx.strip(), "openalex_key": openalex_key.strip(),
-             "contact": contact.strip()}),
+             "contact": contact.strip(), "tavily": tavily.strip(),
+             "serpapi": serpapi.strip()}),
             encoding="utf-8")
 
     def submit(self, kind: str, fn, *args) -> Job:
@@ -332,7 +336,8 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     def status():
         keys = state.keys()
         return {"version": __version__, "ocr": ocr.available(), "data_dir": str(state.data),
-                "web": {"providers": keys.providers(), "whole_web": keys.whole_web},
+                "web": {"providers": keys.providers(), "whole_web": keys.whole_web,
+                        "coverage": keys.coverage},
                 "hosted": websearch.SERVERLESS,
                 "library": {"documents": len(state.library),
                             "images": state.library.image_count()},
@@ -349,7 +354,8 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
         k = state.keys()
         return {"brave": _mask(k.brave), "google_key": _mask(k.google_key),
                 "google_cx": k.google_cx, "openalex_key": _mask(k.openalex_key),
-                "contact": k.contact, "providers": k.providers()}
+                "contact": k.contact, "tavily": _mask(k.tavily), "serpapi": _mask(k.serpapi),
+                "providers": k.providers(), "coverage": k.coverage}
 
     @app.post("/api/settings")
     def set_settings(
@@ -358,6 +364,8 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
         google_cx: Annotated[str, Form()] = "",
         openalex_key: Annotated[str, Form()] = "",
         contact: Annotated[str, Form()] = "",
+        tavily: Annotated[str, Form()] = "",
+        serpapi: Annotated[str, Form()] = "",
         keep: Annotated[bool, Form()] = True,
     ):
         contact = contact.strip()
@@ -369,7 +377,9 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
                         old.google_key if keep and "…" in google_key else google_key,
                         google_cx,
                         old.openalex_key if keep and "…" in openalex_key else openalex_key,
-                        contact)
+                        contact,
+                        old.tavily if keep and "…" in tavily else tavily,
+                        old.serpapi if keep and "…" in serpapi else serpapi)
         return get_settings()
 
     # -------------------------------------------------------------- learning from feedback
@@ -458,12 +468,19 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
                     srcs += web_docs
                 result = check(doc, srcs, cfg, tmpls, images=images, progress=job.say)
                 result.web_searched, result.web_pages = web, len(web_docs)
+                if web:
+                    result.coverage = state.keys().coverage
                 if use_library or web:
                     result.sources_checked = (len(s_paths) + len(web_docs)
                                               + (len(state.library) if use_library else 0))
                 job.say("Writing the report")
                 summary = _summary_check(result)
                 summary["problems"] = problems
+                keys_now = state.keys()
+                summary["coverage"] = ((keys_now.coverage if web else [])
+                                       + (["your library"] if use_library else [])
+                                       + (["your files"] if s_paths else []))
+                summary["whole_web"] = bool(web and keys_now.whole_web)
                 meta = state.save_report("check", doc.name, report.check_html(result),
                                          report.check_to_dict(result, config_for(doc, cfg)),
                                          {"overall": result.overall, "level": result.level,

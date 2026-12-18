@@ -30,6 +30,8 @@ def test_keys_and_providers(monkeypatch):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_CSE_ID", raising=False)
     monkeypatch.delenv("PLAGCHECK_CONTACT", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
     k = ws.SearchKeys.from_env()
     assert k.providers() == ["openalex"] and not k.whole_web
     monkeypatch.setenv("BRAVE_API_KEY", "x")

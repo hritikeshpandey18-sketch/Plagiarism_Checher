@@ -498,8 +498,13 @@ def _summary(r: CheckResult) -> str:
 def _where(r: CheckResult) -> str:
     n = sum(1 for s in r.sources if s.doc.path.startswith(("http://", "https://")))
     if getattr(r, "web_searched", False):
+        cov = getattr(r, "coverage", None)
+        scope = f" Searched: {', '.join(cov)}." if cov else ""
+        gap = (" Websites were not searched, so text copied from a website would not be found."
+               if cov is not None and "the whole web" not in cov else "")
         return (f"The internet was searched for this document ({r.web_pages} page(s) and papers "
-                f"downloaded, {n} with matches). Everything else was processed locally.")
+                f"downloaded, {n} with matches).{scope}{gap} Everything else was processed "
+                "locally.")
     return "Everything was processed locally; nothing left this computer."
 
 

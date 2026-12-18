@@ -52,6 +52,7 @@ class CheckResult:
     image_docs: list[Document] = field(default_factory=list)  # ImageMatch.source_doc indexes this
     web_searched: bool = False  # sources were also looked up on the internet
     web_pages: int = 0
+    coverage: list[str] | None = None  # what the internet search covered, in words
 
     @property
     def passages(self) -> list[Passage]:

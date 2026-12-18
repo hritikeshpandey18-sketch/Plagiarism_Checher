@@ -35,11 +35,15 @@ each matching source in the report.
 |---|---|---|
 | OpenAlex | about 250 million academic papers (full text when open access, otherwise abstracts) | none, always on |
 | Wikipedia | English Wikipedia, article text through the official API | a contact email (Wikimedia requires automated tools to identify themselves); set it in Settings or `PLAGCHECK_CONTACT` |
-| Brave Search API | the whole web | free key from [brave.com/search/api](https://brave.com/search/api/) (about 2,000 searches a month) |
-| Google Programmable Search | the whole web | free key and engine ID ([guide](https://developers.google.com/custom-search/v1/overview), 100 searches a day) |
+| Tavily | the whole web (returns page text) | free key, no card, from [tavily.com](https://tavily.com) (about 1,000 searches a month) |
+| SerpApi | Google's results | free key, no card, from [serpapi.com](https://serpapi.com) (about 250 searches a month) |
+| Brave Search API | the whole web | key from [brave.com/search/api](https://brave.com/search/api/) (credit card required; monthly free credit) |
+| Google Custom Search | the whole web | existing keys only: closed to new customers, ends 1 January 2027 |
 
-Paste keys into the web app's **Settings** tab, or set `BRAVE_API_KEY`, or `GOOGLE_API_KEY`
-plus `GOOGLE_CSE_ID`, for the command line. Internet search sends those short phrases to the
+Paste keys into the web app's **Settings** tab, or set `TAVILY_API_KEY`, `SERPAPI_API_KEY`,
+`BRAVE_API_KEY`, or `GOOGLE_API_KEY` plus `GOOGLE_CSE_ID`, for the command line. Without a
+web key, every result says that websites were not searched: a 0% then means "not found in
+academic papers or your library", not "original". Internet search sends those short phrases to the
 search services; the document itself is never uploaded. A check takes about 30 seconds.
 Pictures are not searched online, because there is no free reverse-image search API.
 
@@ -104,8 +108,8 @@ The repository is ready for Vercel (`vercel.json`, `api/index.py`, `requirements
 
 1. On [vercel.com/new](https://vercel.com/new), import this GitHub repository. Keep the
    default settings and click **Deploy**.
-2. Optional, under *Settings → Environment Variables*: `BRAVE_API_KEY` (or `GOOGLE_API_KEY` and
-   `GOOGLE_CSE_ID`) for whole-web search, `PLAGCHECK_CONTACT` (an email) for Wikipedia, and
+2. Optional, under *Settings → Environment Variables*: `TAVILY_API_KEY` or `SERPAPI_API_KEY`
+   (free) for whole-web search, `PLAGCHECK_CONTACT` (an email) for Wikipedia, and
    `OPENALEX_API_KEY`. Redeploy after adding them.
 
 How the hosted version differs from running it on your computer:

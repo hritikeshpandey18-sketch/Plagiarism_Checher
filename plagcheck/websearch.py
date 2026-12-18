@@ -11,10 +11,13 @@ Search providers (official APIs only, no scraping):
 - Wikipedia   free, no key, but Wikimedia requires automated clients to give contact
               details, so it is used only when a contact email is set (PLAGCHECK_CONTACT).
               Article text comes from the official API as plain text.
-- Brave       whole web. Free key: https://brave.com/search/api/   (BRAVE_API_KEY)
-- Google      whole web. Programmable Search key + engine id:
-              https://developers.google.com/custom-search/v1/overview
-              (GOOGLE_API_KEY, GOOGLE_CSE_ID)
+- Tavily      whole web, returns page text. Free plan, no card: https://tavily.com
+              (TAVILY_API_KEY)
+- SerpApi     Google's results. Free plan, no card: https://serpapi.com  (SERPAPI_API_KEY)
+- Brave       whole web. Key (card required, monthly free credit):
+              https://brave.com/search/api/   (BRAVE_API_KEY)
+- Google      Custom Search JSON API: closed to new customers, ends 1 January 2027. Kept
+              for existing keys (GOOGLE_API_KEY, GOOGLE_CSE_ID).
 
 Privacy: the search queries (short excerpts of the document) are sent to these services,
 and the result pages are downloaded. Nothing else leaves the computer.
@@ -63,6 +66,8 @@ class SearchKeys:
     openalex_key: str = ""  # optional: OpenAlex's own free daily budget instead of a shared one
     cache_dir: str = ""  # where searched phrases and their results are remembered
     contact: str = ""  # email for Wikimedia's User-Agent policy; enables Wikipedia search
+    tavily: str = ""
+    serpapi: str = ""
 
     @classmethod
     def from_env(cls) -> SearchKeys:
@@ -71,10 +76,15 @@ class SearchKeys:
                    os.environ.get("OPENALEX_API_KEY", ""),
                    os.environ.get("PLAGCHECK_CACHE")
                    or str(Path.home() / ".plagcheck" / "search-cache"),
-                   os.environ.get("PLAGCHECK_CONTACT", ""))
+                   os.environ.get("PLAGCHECK_CONTACT", ""),
+                   os.environ.get("TAVILY_API_KEY", ""), os.environ.get("SERPAPI_API_KEY", ""))
 
     def providers(self) -> list[str]:
         out = []
+        if self.serpapi:
+            out.append("serpapi")
+        if self.tavily:
+            out.append("tavily")
         if self.brave:
             out.append("brave")
         if self.google_key and self.google_cx:
@@ -87,7 +97,20 @@ class SearchKeys:
 
     @property
     def whole_web(self) -> bool:
-        return bool(self.brave or (self.google_key and self.google_cx))
+        return bool(self.serpapi or self.tavily or self.brave
+                    or (self.google_key and self.google_cx))
+
+    @property
+    def coverage(self) -> list[str]:
+        """What a search covers, in words, for reports and the page."""
+        out = []
+        if self.whole_web:
+            out.append("the whole web")
+        if self.contact:
+            out.append("Wikipedia")
+        if self.openalex:
+            out.append("academic papers")
+        return out
 
 
 @dataclass
@@ -277,6 +300,37 @@ def _wikipedia(client, q: str, contact: str) -> list[Hit]:
     return out
 
 
+def _tavily(client, key: str, q: str) -> list[Hit]:
+    """Tavily web search. Returns page text with each result, which saves a download."""
+    r = client.post("https://api.tavily.com/search",
+                    headers={"Authorization": f"Bearer {key}"},
+                    json={"query": f'"{q}"', "max_results": 5, "search_depth": "basic",
+                          "include_raw_content": True})
+    r.raise_for_status()
+    out = []
+    for x in r.json().get("results", []):
+        url = x.get("url")
+        if not url:
+            continue
+        raw = x.get("raw_content") or ""
+        # Full text when Tavily has it; otherwise download the page, with the snippet as backup.
+        out.append(Hit(url, x.get("title") or url, raw if len(raw.split()) >= 80 else "",
+                       x.get("content") or ""))
+    return out
+
+
+def _serpapi(client, key: str, q: str) -> list[Hit]:
+    """Google results through SerpApi."""
+    r = client.get("https://serpapi.com/search.json",
+                   params={"engine": "google", "q": f'"{q}"', "num": 10, "api_key": key})
+    r.raise_for_status()
+    data = r.json()
+    if data.get("error") and "hasn't returned any results" not in data["error"]:
+        raise RuntimeError(data["error"])
+    return [Hit(x["link"], x.get("title", x["link"]), "", x.get("snippet", ""))
+            for x in data.get("organic_results", []) if x.get("link")]
+
+
 def _abstract(inverted: dict | None) -> str:
     if not inverted:
         return ""
@@ -360,6 +414,10 @@ def search(queries: list[str], keys: SearchKeys, progress: Progress | None = Non
                     try:
                         if prov == "brave":
                             found = _brave(client, keys.brave, q)
+                        elif prov == "tavily":
+                            found = _tavily(client, keys.tavily, q)
+                        elif prov == "serpapi":
+                            found = _serpapi(client, keys.serpapi, q)
                         elif prov == "google":
                             found = _google(client, keys.google_key, keys.google_cx, q)
                         elif prov == "wikipedia":
@@ -523,11 +581,9 @@ def web_sources(doc: Document, keys: SearchKeys, progress: Progress | None = Non
                 docs += _fetch_all(hits2, problems)
 
     if not keys.whole_web:
-        searched = "academic papers and Wikipedia" if keys.contact else "only academic papers"
-        problems.append(f"{searched} were searched. Websites, news and blogs need a free "
-                        "Brave or Google search key (Settings tab)"
-                        + ("" if keys.contact else "; add a contact email there to also search "
-                           "Wikipedia"))
+        problems.append("websites were not searched, only " + " and ".join(keys.coverage)
+                        + ". Add a free Tavily or SerpApi key in Settings to search the whole "
+                          "web")
     return docs, problems
 
 
